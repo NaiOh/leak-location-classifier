@@ -17,11 +17,15 @@ COMPONENT_MAP = [
     (["valve", "stem", "packing", "lwc", "lube cock",
       "lock cock", "meterstop", "meter stop", "curb valve"],     "valve"),
     (["tee", "cap", "elbow", "coupling", "fitting"],             "non-controllable fitting"),
-    (["service line", "s/l"],                                    "service"),
-    (["pipe", "main"],                                           "pipe"),
+    # Multi-word service terms must come before single-word "pipe"/"main"
+    # to avoid "service line" partially matching on "line" only
+    (["service line", "s/l", "pl. service", "pl service",
+      "pe line", "pe service", "gas service", "gas services",
+      "3/4\" pl", "1\" pl", "plastic service"],                  "service"),
+    (["pipe", "main", "gas line", "gas main"],                   "pipe"),
 ]
 
-# Service checked separately after multi-word terms to avoid "service line" → "pipe"
+# Single-word "service" checked separately after multi-word terms
 SERVICE_EXACT = ["service"]
 
 
@@ -135,10 +139,10 @@ def classify_row(row: pd.Series, headers: list[str]) -> Tuple[str, str]:
     # ------------------------------------------------------------------
     # Step 2 — Secondary evidence (direct mapping only, no combining)
     # ------------------------------------------------------------------
-    system_part = _get(row, "system_part").lower()
+    system_part = _get(row, "system_part").lower().strip()
     if system_part == "valve":
         return "valve", "secondary"
-    if system_part == "service":
+    if system_part in ("service", "service line"):       # ← added "service line"
         return "service", "secondary"
     if system_part in ("main", "pipe"):
         return "pipe", "secondary"
